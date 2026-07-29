@@ -1,0 +1,34 @@
+local Event = game:GetService("ReplicatedStorage").Nodes.Network.NetworkEvents._updateNode
+
+local CATEGORIES = {
+    "Achievement_Raid",
+    "Achievement_Collector",
+    "Achievement_Expeditions",
+    "Achievement_Story",
+    "AchievementSecret",
+}
+
+if getgenv().AchievementClaimOn then getgenv().AchievementClaimOn = false ; task.wait(0.3) end
+
+getgenv().AchievementClaimOn = true
+getgenv().AchievementClaimDelay = getgenv().AchievementClaimDelay or 0.001
+getgenv().AchievementClaimStop = function() getgenv().AchievementClaimOn = false end
+
+task.spawn(function()
+    while getgenv().AchievementClaimOn do
+        for , category in ipairs(CATEGORIES) do
+            if not getgenv().AchievementClaimOn then break end
+            pcall(function()
+                Event:FireServer({ Type = "Post" }, "QUEST_CLAIM_CATEGORY", category)
+            end)
+            task.wait(0.001)
+        end
+        local delay = getgenv().AchievementClaimDelay
+        local waited = 0
+        while getgenv().AchievementClaimOn and waited < delay do
+            local slice = math.min(1, delay)
+            task.wait(slice)
+            waited = waited + slice
+        end
+    end
+end)
